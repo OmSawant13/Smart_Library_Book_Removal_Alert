@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Library Book Removal Alert</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap');
+
+  :root {
+    --bg: #0a0e1a;
+    --panel: #111827;
+    --border: #1e2d45;
+    --accent: #00d4ff;
+    --green: #00ff88;
+    --yellow: #ffd700;
+    --red: #ff4757;
+    --text: #e2e8f0;
+    --muted: #64748b;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    padding: 30px 20px;
+  }
+
+  h1 {
+    text-align: center;
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--accent);
+    letter-spacing: -1px;
+    margin-bottom: 4px;
+  }
+
+  .subtitle {
+    text-align: center;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    margin-bottom: 40px;
+  }
+
+  .section-title {
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-title::before {
+    content: '';
+    width: 4px;
+    height: 18px;
+    background: var(--accent);
+    border-radius: 2px;
+    display: inline-block;
+  }
+
+  .grid-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    max-width: 1100px;
+    margin: 0 auto 30px;
+  }
+
+  .grid-1 {
+    max-width: 1100px;
+    margin: 0 auto 30px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+  }
+
+  /* ── CIRCUIT DIAGRAM ── */
+  .circuit-wrap {
+    background: #060b14;
+    border-radius: 10px;
+    padding: 20px;
+    overflow-x: auto;
+  }
+
+  svg.circuit {
+    display: block;
+    margin: 0 auto;
+    width: 100%;
+    max-width: 960px;
+    height: auto;
+  }
+
+  /* ── PIN TABLE ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.8rem;
+  }
+
+  th {
+    background: #0d1b2e;
+    color: var(--accent);
+    text-align: left;
+    padding: 8px 12px;
+    font-size: 0.7rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  td {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: middle;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: #0d1b2e44; }
+
+  .pin-esp { color: var(--accent); font-weight: 700; }
+  .pin-comp { color: var(--green); }
+  .pin-wire { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; vertical-align: middle; }
+
+  /* ── CODE BLOCK ── */
+  .code-block {
+    background: #060b14;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    line-height: 1.7;
+    overflow-x: auto;
+    white-space: pre;
+    color: #abb2bf;
+    tab-size: 2;
+  }
+
+  .kw   { color: #c678dd; }
+  .fn   { color: #61afef; }
+  .str  { color: #98c379; }
+  .num  { color: #d19a66; }
+  .cm   { color: #5c6370; font-style: italic; }
+  .var  { color: #e06c75; }
+  .def  { color: #e5c07b; }
+
+  /* ── FLOW DIAGRAM ── */
+  .flow {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  .flow-step {
+    background: #0d1b2e;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 16px;
+    text-align: center;
+    font-size: 0.8rem;
+    min-width: 130px;
+    position: relative;
+  }
+
+  .flow-step .icon { font-size: 1.4rem; display: block; margin-bottom: 4px; }
+  .flow-step .label { color: var(--muted); font-size: 0.7rem; margin-bottom: 2px; font-family: 'JetBrains Mono', monospace; }
+  .flow-step .title { font-weight: 700; color: var(--text); font-size: 0.82rem; }
+
+  .flow-arrow {
+    color: var(--accent);
+    font-size: 1.4rem;
+    padding: 0 6px;
+    flex-shrink: 0;
+  }
+
+  .badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 0.65rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    margin-top: 4px;
+  }
+  .badge-blue  { background: #00d4ff22; color: var(--accent); border: 1px solid #00d4ff44; }
+  .badge-green { background: #00ff8822; color: var(--green);  border: 1px solid #00ff8844; }
+  .badge-red   { background: #ff475722; color: var(--red);    border: 1px solid #ff475744; }
+  .badge-yellow{ background: #ffd70022; color: var(--yellow); border: 1px solid #ffd70044; }
+</style>
+</head>
+<body>
+
+<h1>🏛 Smart Library Book Removal Alert</h1>
+<p class="subtitle">ITM Skills University — IoT Project #10 &nbsp;|&nbsp; ESP8266 + IR Sensor + RFID + Blynk</p>
+
+<!-- ── LOGIC FLOW ── -->
+<div class="grid-1">
+  <div class="card">
+    <div class="section-title">System Logic Flow</div>
+    <div class="flow">
+      <div class="flow-step">
+        <span class="icon">🎓</span>
+        <div class="label">STEP 1</div>
+        <div class="title">Student Enters</div>
+        <span class="badge badge-blue">RFID Scan</span>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <span class="icon">✅</span>
+        <div class="label">STEP 2</div>
+        <div class="title">ID Logged</div>
+        <span class="badge badge-green">ESP8266</span>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <span class="icon">📚</span>
+        <div class="label">STEP 3</div>
+        <div class="title">Book Removed</div>
+        <span class="badge badge-yellow">IR Sensor</span>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <span class="icon">🔔</span>
+        <div class="label">STEP 4</div>
+        <div class="title">Alert Sent</div>
+        <span class="badge badge-red">Blynk App</span>
+      </div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-step">
+        <span class="icon">👨‍💼</span>
+        <div class="label">STEP 5</div>
+        <div class="title">Librarian Notified</div>
+        <span class="badge badge-blue">Mobile App</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── CIRCUIT DIAGRAM ── -->
+<div class="grid-1">
+  <div class="card">
+    <div class="section-title">Circuit Diagram</div>
+    <div class="circuit-wrap">
+      <svg class="circuit" viewBox="0 0 960 520" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+            <path d="M0,0 L0,6 L8,3 z" fill="#00d4ff"/>
+          </marker>
+          <filter id="glow">
+            <feGaussianBlur stdDeviation="2" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Background grid -->
+        <pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse">
+          <path d="M 20 0 L 0 0 0 20" fill="none" stroke="#1e2d45" stroke-width="0.5"/>
+        </pattern>
+        <rect width="960" height="520" fill="url(#grid)" opacity="0.4"/>
+
+        <!-- ═══ ESP8266 NODE MCU ═══ -->
+        <g filter="url(#glow)">
+          <rect x="350" y="160" width="260" height="200" rx="8" fill="#0d1b2e" stroke="#00d4ff" stroke-width="2"/>
+          <text x="480" y="182" text-anchor="middle" fill="#00d4ff" font-size="11" font-family="JetBrains Mono" font-weight="bold">ESP8266 NodeMCU</text>
+          <!-- left pins -->
+          <text x="362" y="208" fill="#64748b" font-size="9" font-family="JetBrains Mono">3V3</text>
+          <text x="362" y="226" fill="#64748b" font-size="9" font-family="JetBrains Mono">GND</text>
+          <text x="362" y="244" fill="#e06c75" font-size="9" font-family="JetBrains Mono">D0</text>
+          <text x="362" y="262" fill="#e06c75" font-size="9" font-family="JetBrains Mono">D1</text>
+          <text x="362" y="280" fill="#e06c75" font-size="9" font-family="JetBrains Mono">D2</text>
+          <text x="362" y="298" fill="#e06c75" font-size="9" font-family="JetBrains Mono">D3 (GPIO0)</text>
+          <text x="362" y="316" fill="#e06c75" font-size="9" font-family="JetBrains Mono">D4 (GPIO2)</text>
+          <text x="362" y="334" fill="#98c379" font-size="9" font-family="JetBrains Mono">D5 (SCK)</text>
+          <text x="362" y="352" fill="#98c379" font-size="9" font-family="JetBrains Mono">D6 (MISO)</text>
+
+          <!-- right pins -->
+          <text x="540" y="208" fill="#64748b" font-size="9" font-family="JetBrains Mono">VIN</text>
+          <text x="540" y="226" fill="#64748b" font-size="9" font-family="JetBrains Mono">GND</text>
+          <text x="540" y="244" fill="#98c379" font-size="9" font-family="JetBrains Mono">D7 (MOSI)</text>
+          <text x="540" y="262" fill="#98c379" font-size="9" font-family="JetBrains Mono">D8 (SS)</text>
+          <text x="540" y="280" fill="#e06c75" font-size="9" font-family="JetBrains Mono">D9 (RX)</text>
+          <text x="540" y="298" fill="#e06c75" font-size="9" font-family="JetBrains Mono">D10 (TX)</text>
+          <text x="540" y="316" fill="#64748b" font-size="9" font-family="JetBrains Mono">GND</text>
+
+          <!-- Pin dots left -->
+          <circle cx="350" cy="205" r="4" fill="#00d4ff"/>
+          <circle cx="350" cy="223" r="4" fill="#00d4ff"/>
+          <circle cx="350" cy="241" r="4" fill="#00d4ff"/>
+          <circle cx="350" cy="259" r="4" fill="#00d4ff"/>
+          <circle cx="350" cy="277" r="4" fill="#00d4ff"/>
+          <circle cx="350" cy="295" r="4" fill="#00d4ff"/>
+          <circle cx="350" cy="313" r="4" fill="#00d4ff"/>
+          <circle cx="350" cy="331" r="4" fill="#00d4ff"/>
+          <circle cx="350" cy="349" r="4" fill="#00d4ff"/>
+
+          <!-- Pin dots right -->
+          <circle cx="610" cy="205" r="4" fill="#00d4ff"/>
+          <circle cx="610" cy="223" r="4" fill="#00d4ff"/>
+          <circle cx="610" cy="241" r="4" fill="#00d4ff"/>
+          <circle cx="610" cy="259" r="4" fill="#00d4ff"/>
+
+          <!-- WiFi symbol -->
+          <text x="480" y="340" text-anchor="middle" fill="#00d4ff" font-size="20">📶</text>
+          <text x="480" y="358" text-anchor="middle" fill="#64748b" font-size="9" font-family="JetBrains Mono">WiFi → Blynk Cloud</text>
+        </g>
+
+        <!-- ═══ IR SENSOR ═══ -->
+        <g filter="url(#glow)">
+          <rect x="30" y="60" width="150" height="90" rx="8" fill="#0d1b2e" stroke="#ffd700" stroke-width="2"/>
+          <text x="105" y="82" text-anchor="middle" fill="#ffd700" font-size="11" font-family="JetBrains Mono" font-weight="bold">IR SENSOR</text>
+          <text x="42" y="102" fill="#64748b" font-size="9" font-family="JetBrains Mono">VCC → 3.3V</text>
+          <text x="42" y="118" fill="#64748b" font-size="9" font-family="JetBrains Mono">GND → GND</text>
+          <text x="42" y="134" fill="#e06c75" font-size="9" font-family="JetBrains Mono">OUT → D3</text>
+          <!-- IR beam illustration -->
+          <circle cx="170" cy="105" r="8" fill="none" stroke="#ffd700" stroke-width="1.5" stroke-dasharray="3,2"/>
+          <line x1="178" y1="105" x2="192" y2="105" stroke="#ffd700" stroke-width="1" stroke-dasharray="2,2"/>
+        </g>
+
+        <!-- ═══ RFID RC522 ═══ -->
+        <g filter="url(#glow)">
+          <rect x="30" y="200" width="165" height="160" rx="8" fill="#0d1b2e" stroke="#00ff88" stroke-width="2"/>
+          <text x="112" y="222" text-anchor="middle" fill="#00ff88" font-size="11" font-family="JetBrains Mono" font-weight="bold">RFID RC522</text>
+          <text x="42" y="242" fill="#64748b" font-size="9" font-family="JetBrains Mono">VCC → 3.3V</text>
+          <text x="42" y="258" fill="#64748b" font-size="9" font-family="JetBrains Mono">GND → GND</text>
+          <text x="42" y="274" fill="#98c379" font-size="9" font-family="JetBrains Mono">SCK → D5</text>
+          <text x="42" y="290" fill="#98c379" font-size="9" font-family="JetBrains Mono">MISO → D6</text>
+          <text x="42" y="306" fill="#98c379" font-size="9" font-family="JetBrains Mono">MOSI → D7</text>
+          <text x="42" y="322" fill="#98c379" font-size="9" font-family="JetBrains Mono">SS → D8</text>
+          <text x="42" y="338" fill="#64748b" font-size="9" font-family="JetBrains Mono">RST → D0</text>
+          <!-- antenna symbol -->
+          <rect x="130" y="290" width="50" height="30" rx="4" fill="none" stroke="#00ff88" stroke-width="1.5"/>
+          <text x="155" y="309" text-anchor="middle" fill="#00ff88" font-size="16">📡</text>
+        </g>
+
+        <!-- ═══ BLYNK APP ═══ -->
+        <g filter="url(#glow)">
+          <rect x="770" y="140" width="160" height="140" rx="8" fill="#0d1b2e" stroke="#ff4757" stroke-width="2"/>
+          <text x="850" y="162" text-anchor="middle" fill="#ff4757" font-size="11" font-family="JetBrains Mono" font-weight="bold">BLYNK APP</text>
+          <text x="782" y="185" fill="#64748b" font-size="9" font-family="JetBrains Mono">📱 Mobile Notif</text>
+          <text x="782" y="203" fill="#64748b" font-size="9" font-family="JetBrains Mono">📊 Dashboard</text>
+          <text x="782" y="221" fill="#64748b" font-size="9" font-family="JetBrains Mono">🔔 Alert Widget</text>
+          <text x="782" y="239" fill="#64748b" font-size="9" font-family="JetBrains Mono">👤 Student ID Log</text>
+          <text x="782" y="257" fill="#64748b" font-size="9" font-family="JetBrains Mono">V0 → IR Status</text>
+          <text x="782" y="275" fill="#64748b" font-size="9" font-family="JetBrains Mono">V1 → RFID UID</text>
+        </g>
+
+        <!-- ═══ POWER SECTION ═══ -->
+        <g>
+          <rect x="380" y="440" width="200" height="55" rx="8" fill="#0d1b2e" stroke="#64748b" stroke-width="1.5"/>
+          <text x="480" y="460" text-anchor="middle" fill="#64748b" font-size="10" font-family="JetBrains Mono">BREADBOARD POWER RAIL</text>
+          <text x="480" y="477" text-anchor="middle" fill="#ff4757" font-size="9" font-family="JetBrains Mono">3.3V ──────── GND</text>
+          <text x="480" y="490" text-anchor="middle" fill="#64748b" font-size="8" font-family="JetBrains Mono">(from ESP8266 3V3 + GND pins)</text>
+        </g>
+
+        <!-- ═══ WIRES ═══ -->
+        <!-- IR to ESP D3 -->
+        <polyline points="180,105 270,105 270,295 350,295"
+          fill="none" stroke="#ffd700" stroke-width="2" stroke-dasharray="none" marker-end="url(#arr)"/>
+
+        <!-- RFID SCK to ESP D5 -->
+        <polyline points="195,274 270,274 270,331 350,331"
+          fill="none" stroke="#00ff88" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- RFID MISO to ESP D6 -->
+        <polyline points="195,290 265,290 265,349 350,349"
+          fill="none" stroke="#00ff88" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- RFID MOSI to ESP D7 -->
+        <polyline points="610,241 690,241 690,290 770,290"
+          fill="none" stroke="#00ff88" stroke-width="2" marker-end="url(#arr)"/>
+        <!-- label -->
+        <text x="650" y="234" fill="#00ff88" font-size="8" font-family="JetBrains Mono">MOSI</text>
+
+        <!-- RFID SS to ESP D8 -->
+        <polyline points="610,259 695,259 695,295 770,295"
+          fill="none" stroke="#00ff88" stroke-width="2" marker-end="url(#arr)"/>
+
+        <!-- ESP WiFi to Blynk -->
+        <polyline points="610,205 770,205"
+          fill="none" stroke="#00d4ff" stroke-width="2.5" stroke-dasharray="6,3" marker-end="url(#arr)"/>
+        <text x="680" y="198" text-anchor="middle" fill="#00d4ff" font-size="9" font-family="JetBrains Mono">WiFi / Internet</text>
+
+        <!-- Power lines -->
+        <line x1="350" y1="205" x2="300" y2="205" stroke="#ff4757" stroke-width="1.5"/>
+        <line x1="300" y1="205" x2="300" y2="455" stroke="#ff4757" stroke-width="1.5"/>
+        <line x1="300" y1="455" x2="380" y2="455" stroke="#ff4757" stroke-width="1.5"/>
+
+        <line x1="350" y1="223" x2="310" y2="223" stroke="#64748b" stroke-width="1.5"/>
+        <line x1="310" y1="223" x2="310" y2="470" stroke="#64748b" stroke-width="1.5"/>
+        <line x1="310" y1="470" x2="380" y2="470" stroke="#64748b" stroke-width="1.5"/>
+
+        <!-- Labels on wires -->
+        <rect x="200" y="92" width="60" height="16" rx="3" fill="#ffd70022"/>
+        <text x="230" y="103" text-anchor="middle" fill="#ffd700" font-size="8" font-family="JetBrains Mono">D3 (GPIO0)</text>
+
+        <!-- Legend -->
+        <g transform="translate(770, 320)">
+          <text x="0" y="0" fill="#64748b" font-size="9" font-family="JetBrains Mono" font-weight="bold">LEGEND</text>
+          <line x1="0" y1="14" x2="25" y2="14" stroke="#ffd700" stroke-width="2"/>
+          <text x="30" y="18" fill="#ffd700" font-size="8" font-family="JetBrains Mono">IR Sensor wire</text>
+          <line x1="0" y1="30" x2="25" y2="30" stroke="#00ff88" stroke-width="2"/>
+          <text x="30" y="34" fill="#00ff88" font-size="8" font-family="JetBrains Mono">RFID (SPI) wire</text>
+          <line x1="0" y1="46" x2="25" y2="46" stroke="#00d4ff" stroke-width="2" stroke-dasharray="6,3"/>
+          <text x="30" y="50" fill="#00d4ff" font-size="8" font-family="JetBrains Mono">WiFi (wireless)</text>
+          <line x1="0" y1="62" x2="25" y2="62" stroke="#ff4757" stroke-width="1.5"/>
+          <text x="30" y="66" fill="#ff4757" font-size="8" font-family="JetBrains Mono">3.3V power</text>
+          <line x1="0" y1="78" x2="25" y2="78" stroke="#64748b" stroke-width="1.5"/>
+          <text x="30" y="82" fill="#64748b" font-size="8" font-family="JetBrains Mono">GND</text>
+        </g>
+      </svg>
+    </div>
+  </div>
+</div>
+
+<!-- ── PIN CONNECTION TABLE ── -->
+<div class="grid-2">
+  <div class="card">
+    <div class="section-title">IR Sensor → ESP8266 Pins</div>
+    <table>
+      <tr><th>IR Sensor Pin</th><th>ESP8266 Pin</th><th>Wire Color</th></tr>
+      <tr><td class="pin-comp">VCC</td><td class="pin-esp">3V3</td><td><span class="pin-wire" style="background:#ff4757"></span>Red</td></tr>
+      <tr><td class="pin-comp">GND</td><td class="pin-esp">GND</td><td><span class="pin-wire" style="background:#333"></span>Black</td></tr>
+      <tr><td class="pin-comp">OUT</td><td class="pin-esp">D3 (GPIO0)</td><td><span class="pin-wire" style="background:#ffd700"></span>Yellow</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="section-title">RFID RC522 → ESP8266 Pins</div>
+    <table>
+      <tr><th>RFID Pin</th><th>ESP8266 Pin</th><th>Wire Color</th></tr>
+      <tr><td class="pin-comp">VCC (3.3V)</td><td class="pin-esp">3V3</td><td><span class="pin-wire" style="background:#ff4757"></span>Red</td></tr>
+      <tr><td class="pin-comp">GND</td><td class="pin-esp">GND</td><td><span class="pin-wire" style="background:#333"></span>Black</td></tr>
+      <tr><td class="pin-comp">SCK</td><td class="pin-esp">D5</td><td><span class="pin-wire" style="background:#00ff88"></span>Green</td></tr>
+      <tr><td class="pin-comp">MISO</td><td class="pin-esp">D6</td><td><span class="pin-wire" style="background:#00aaff"></span>Blue</td></tr>
+      <tr><td class="pin-comp">MOSI</td><td class="pin-esp">D7</td><td><span class="pin-wire" style="background:#ff8c00"></span>Orange</td></tr>
+      <tr><td class="pin-comp">SDA (SS)</td><td class="pin-esp">D8</td><td><span class="pin-wire" style="background:#c678dd"></span>Purple</td></tr>
+      <tr><td class="pin-comp">RST</td><td class="pin-esp">D0</td><td><span class="pin-wire" style="background:#aaa"></span>White</td></tr>
+    </table>
+  </div>
+</div>
+
+<!-- ── CODE ── -->
+<div class="grid-1">
+  <div class="card">
+    <div class="section-title">Arduino Code (ESP8266)</div>
+    <div class="code-block"><span class="cm">// ============================================================
+//  Smart Library Book Removal Alert
+//  ITM Skills University — IoT Project #10
+//  Components: ESP8266 + IR Sensor + RFID RC522 + Blynk
+// ============================================================</span>
+
+<span class="cm">// ── Step 1: Install Libraries in Arduino IDE ──────────────
+//  Tools > Manage Libraries > Search and install:
+//   1. Blynk             (by Volodymyr Shymanskyy)
+//   2. MFRC522           (by GithubCommunity)
+// ─────────────────────────────────────────────────────────</span>
+
+<span class="cm">// ── Blynk Template Setup (fill your own values) ───────────</span>
+<span class="kw">#define</span> <span class="def">BLYNK_TEMPLATE_ID</span>   <span class="str">"TMPLxxxxxxxxx"</span>
+<span class="kw">#define</span> <span class="def">BLYNK_TEMPLATE_NAME</span> <span class="str">"SmartLibrary"</span>
+<span class="kw">#define</span> <span class="def">BLYNK_AUTH_TOKEN</span>    <span class="str">"YourBlynkAuthTokenHere"</span>
+
+<span class="kw">#include</span> <span class="str">&lt;ESP8266WiFi.h&gt;</span>
+<span class="kw">#include</span> <span class="str">&lt;BlynkSimpleEsp8266.h&gt;</span>
+<span class="kw">#include</span> <span class="str">&lt;SPI.h&gt;</span>
+<span class="kw">#include</span> <span class="str">&lt;MFRC522.h&gt;</span>
+
+<span class="cm">// ── WiFi Credentials ──────────────────────────────────────</span>
+<span class="kw">char</span> <span class="var">ssid</span>[] = <span class="str">"YourWiFiName"</span>;
+<span class="kw">char</span> <span class="var">pass</span>[] = <span class="str">"YourWiFiPassword"</span>;
+
+<span class="cm">// ── Pin Definitions ───────────────────────────────────────</span>
+<span class="kw">#define</span> <span class="def">IR_PIN</span>   <span class="num">0</span>   <span class="cm">// D3 (GPIO0) — IR Sensor OUT</span>
+<span class="kw">#define</span> <span class="def">SS_PIN</span>   <span class="num">15</span>  <span class="cm">// D8         — RFID SDA/SS</span>
+<span class="kw">#define</span> <span class="def">RST_PIN</span>  <span class="num">16</span>  <span class="cm">// D0         — RFID RST</span>
+
+<span class="cm">// ── Blynk Virtual Pins ────────────────────────────────────</span>
+<span class="cm">// V0 = IR Sensor status  (LED Widget in Blynk)</span>
+<span class="cm">// V1 = RFID student UID  (Value Display Widget)</span>
+<span class="cm">// V2 = Alert notification (Notification Widget)</span>
+
+<span class="fn">MFRC522</span> <span class="var">rfid</span>(<span class="def">SS_PIN</span>, <span class="def">RST_PIN</span>);
+
+<span class="kw">String</span>  <span class="var">lastStudentUID</span>  = <span class="str">""</span>;    <span class="cm">// UID of last scanned student</span>
+<span class="kw">bool</span>    <span class="var">studentPresent</span>  = <span class="kw">false</span>; <span class="cm">// true = student scanned at entrance</span>
+<span class="kw">unsigned long</span> <span class="var">studentTime</span> = <span class="num">0</span>;   <span class="cm">// time of RFID scan</span>
+<span class="kw">const</span> <span class="kw">unsigned long</span> <span class="def">SESSION_TIMEOUT</span> = <span class="num">300000</span>; <span class="cm">// 5 min session</span>
+
+<span class="cm">// ─────────────────────────────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">setup</span>() {
+  Serial.<span class="fn">begin</span>(<span class="num">115200</span>);
+  SPI.<span class="fn">begin</span>();
+  rfid.<span class="fn">PCD_Init</span>();
+
+  <span class="fn">pinMode</span>(<span class="def">IR_PIN</span>, INPUT);
+
+  <span class="cm">// Connect to Blynk + WiFi</span>
+  <span class="fn">Blynk</span>.<span class="fn">begin</span>(<span class="def">BLYNK_AUTH_TOKEN</span>, <span class="var">ssid</span>, <span class="var">pass</span>);
+
+  Serial.<span class="fn">println</span>(<span class="str">"Smart Library System Ready!"</span>);
+  Serial.<span class="fn">println</span>(<span class="str">"Waiting for RFID card..."</span>);
+}
+
+<span class="cm">// ─────────────────────────────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">loop</span>() {
+  <span class="fn">Blynk</span>.<span class="fn">run</span>();           <span class="cm">// keep Blynk alive</span>
+
+  <span class="fn">checkRFID</span>();           <span class="cm">// check if student scanned card</span>
+  <span class="fn">checkIRSensor</span>();       <span class="cm">// check if book was removed</span>
+  <span class="fn">checkSessionTimeout</span>(); <span class="cm">// auto-clear after 5 minutes</span>
+}
+
+<span class="cm">// ── RFID Check ────────────────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">checkRFID</span>() {
+  <span class="cm">// No card near reader? skip</span>
+  <span class="kw">if</span> (!rfid.<span class="fn">PICC_IsNewCardPresent</span>()) <span class="kw">return</span>;
+  <span class="kw">if</span> (!rfid.<span class="fn">PICC_ReadCardSerial</span>())  <span class="kw">return</span>;
+
+  <span class="cm">// Build UID string from bytes</span>
+  <span class="kw">String</span> <span class="var">uid</span> = <span class="str">""</span>;
+  <span class="kw">for</span> (<span class="kw">byte</span> i = <span class="num">0</span>; i &lt; rfid.uid.size; i++) {
+    <span class="kw">if</span> (rfid.uid.uidByte[i] &lt; <span class="num">0x10</span>) <span class="var">uid</span> += <span class="str">"0"</span>;
+    <span class="var">uid</span> += <span class="fn">String</span>(rfid.uid.uidByte[i], HEX);
+    <span class="kw">if</span> (i &lt; rfid.uid.size - <span class="num">1</span>) <span class="var">uid</span> += <span class="str">":"</span>;
+  }
+  <span class="var">uid</span>.<span class="fn">toUpperCase</span>();
+
+  <span class="cm">// Log student UID</span>
+  <span class="var">lastStudentUID</span> = <span class="var">uid</span>;
+  <span class="var">studentPresent</span> = <span class="kw">true</span>;
+  <span class="var">studentTime</span>    = <span class="fn">millis</span>();
+
+  Serial.<span class="fn">println</span>(<span class="str">"Student entered: "</span> + <span class="var">uid</span>);
+
+  <span class="cm">// Send UID to Blynk dashboard (V1)</span>
+  <span class="fn">Blynk</span>.<span class="fn">virtualWrite</span>(V1, <span class="var">uid</span>);
+
+  rfid.<span class="fn">PICC_HaltA</span>();
+  rfid.<span class="fn">PCD_StopCrypto1</span>();
+}
+
+<span class="cm">// ── IR Sensor Check ───────────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">checkIRSensor</span>() {
+  <span class="kw">int</span> <span class="var">irValue</span> = <span class="fn">digitalRead</span>(<span class="def">IR_PIN</span>);
+
+  <span class="cm">// IR sensor: LOW = object detected (book removed from shelf)</span>
+  <span class="kw">if</span> (<span class="var">irValue</span> == LOW) {
+
+    <span class="cm">// Update Blynk LED widget (V0) to ON</span>
+    <span class="fn">Blynk</span>.<span class="fn">virtualWrite</span>(V0, <span class="num">255</span>);
+
+    <span class="kw">if</span> (<span class="var">studentPresent</span>) {
+      <span class="cm">// Student was scanned — known person taking book</span>
+      <span class="kw">String</span> <span class="var">msg</span> = <span class="str">"📚 Book removed by Student: "</span> + <span class="var">lastStudentUID</span>;
+      Serial.<span class="fn">println</span>(<span class="var">msg</span>);
+      <span class="fn">Blynk</span>.<span class="fn">logEvent</span>(<span class="str">"book_removed"</span>, <span class="var">msg</span>);
+
+    } <span class="kw">else</span> {
+      <span class="cm">// NO RFID scan before book removal — ALERT!</span>
+      <span class="kw">String</span> <span class="var">alert</span> = <span class="str">"🚨 ALERT! Book removed without student check-in!"</span>;
+      Serial.<span class="fn">println</span>(<span class="var">alert</span>);
+      <span class="fn">Blynk</span>.<span class="fn">logEvent</span>(<span class="str">"unauthorized_removal"</span>, <span class="var">alert</span>);
+    }
+
+    <span class="fn">delay</span>(<span class="num">3000</span>); <span class="cm">// debounce — wait 3s before next check</span>
+
+  } <span class="kw">else</span> {
+    <span class="cm">// No book removal — LED off</span>
+    <span class="fn">Blynk</span>.<span class="fn">virtualWrite</span>(V0, <span class="num">0</span>);
+  }
+}
+
+<span class="cm">// ── Session Timeout ───────────────────────────────────────</span>
+<span class="kw">void</span> <span class="fn">checkSessionTimeout</span>() {
+  <span class="kw">if</span> (<span class="var">studentPresent</span>) {
+    <span class="kw">if</span> (<span class="fn">millis</span>() - <span class="var">studentTime</span> &gt; <span class="def">SESSION_TIMEOUT</span>) {
+      <span class="var">studentPresent</span> = <span class="kw">false</span>;
+      <span class="var">lastStudentUID</span>  = <span class="str">""</span>;
+      Serial.<span class="fn">println</span>(<span class="str">"Session expired. Cleared student record."</span>);
+      <span class="fn">Blynk</span>.<span class="fn">virtualWrite</span>(V1, <span class="str">"--"</span>);
+    }
+  }
+}</div>
+  </div>
+</div>
+
+<!-- ── BLYNK SETUP ── -->
+<div class="grid-2">
+  <div class="card">
+    <div class="section-title">Blynk App Setup</div>
+    <table>
+      <tr><th>Widget</th><th>Virtual Pin</th><th>Purpose</th></tr>
+      <tr><td>LED Widget</td><td class="pin-esp">V0</td><td>Shows IR sensor status (book removed or not)</td></tr>
+      <tr><td>Value Display</td><td class="pin-esp">V1</td><td>Shows scanned student UID</td></tr>
+      <tr><td>Event Log</td><td class="pin-esp">V2</td><td>Logs all book removal events with alerts</td></tr>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="section-title">Libraries to Install in Arduino IDE</div>
+    <table>
+      <tr><th>Library</th><th>How to Install</th></tr>
+      <tr><td class="pin-comp">Blynk</td><td>Tools → Manage Libraries → Search "Blynk"</td></tr>
+      <tr><td class="pin-comp">MFRC522</td><td>Tools → Manage Libraries → Search "MFRC522"</td></tr>
+      <tr><td class="pin-comp">ESP8266WiFi</td><td>Comes with ESP8266 Board Package</td></tr>
+      <tr><td class="pin-comp">SPI</td><td>Built-in (no install needed)</td></tr>
+    </table>
+  </div>
+</div>
+
+</body>
+</html>
